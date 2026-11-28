@@ -312,27 +312,34 @@ export const generateWeeklyStudentGreetingHTML = ({
 
 /**
  * Fetch active institutions whose subscription is active and not expired.
+ * Supports comma-separated orgFilter values (e.g. "svck,aits").
  */
 export const getActiveInstitutions = async (orgFilter = "") => {
   const { OrganizationRegistry } = getSuperAdminDb();
   const now = new Date();
 
   const query = {
-    status: "active",
-    $or: [
-      { validUntil: { $gte: now } },
-      { validUntil: null },
-      { validUntil: { $exists: false } }
-    ]
+    status: "active"
   };
 
   if (orgFilter && orgFilter.trim()) {
-    const cleanFilter = orgFilter.trim();
-    const regex = new RegExp(`^${cleanFilter.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, "i");
-    query.$and = [{ $or: [{ orgId: regex }, { code: regex }] }];
+    const tokens = orgFilter
+      .split(",")
+      .map((t) => t.trim())
+      .filter(Boolean);
+
+    if (tokens.length > 0) {
+      const regexes = tokens.map(
+        (token) => new RegExp(`^${token.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, "i")
+      );
+      query.$or = [{ orgId: { $in: regexes } }, { code: { $in: regexes } }];
+    }
   }
 
-  return OrganizationRegistry.find(query).sort({ name: 1 }).lean();
+  const orgs = await OrganizationRegistry.find(query).sort({ name: 1 }).lean();
+
+  // Filter validUntil in JS to match tenantMiddleware (handles both Date and ISO String fields)
+  return orgs.filter((org) => !org.validUntil || new Date(org.validUntil) >= now);
 };
 
 /**
@@ -483,9 +490,8 @@ export const sendWeeklyStudentGreetings = async ({
       return summary;
     }
 
-    const globalSeenEmails = new Set();
-
     for (const org of activeOrgs) {
+      const seenOrgEmails = new Set();
       const cleanOrgId = (org.orgId || "").toLowerCase().trim();
       const dbName = org.dbName || `wb_org_${cleanOrgId}`;
       const tenantDb = mongoose.connection.useDb(dbName, { useCache: true });
@@ -524,12 +530,12 @@ export const sendWeeklyStudentGreetings = async ({
           continue;
         }
 
-        if (globalSeenEmails.has(rawEmail)) {
+        if (seenOrgEmails.has(rawEmail)) {
           orgStats.skippedDuplicate += 1;
           summary.skippedDuplicate += 1;
           continue;
         }
-        globalSeenEmails.add(rawEmail);
+        seenOrgEmails.add(rawEmail);
 
         const html = generateWeeklyStudentGreetingHTML({
           student,

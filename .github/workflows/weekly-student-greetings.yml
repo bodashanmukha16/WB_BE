@@ -2,8 +2,8 @@ name: Weekly Student Greetings
 
 on:
   schedule:
-    # Runs every Monday at 09:00 AM IST (03:30 UTC)
-    - cron: '30 3 * * 1'
+    # Runs every Sunday at 06:00 AM IST (00:30 UTC)
+    - cron: '30 0 * * 0'
   workflow_dispatch:
     inputs:
       dry_run:
@@ -12,10 +12,10 @@ on:
         required: false
         default: false
       org_id:
-        description: 'Optional Institution Org ID or Code (blank = all active institutions)'
+        description: 'Institution Org IDs or Codes (comma-separated, blank = all active institutions)'
         type: string
         required: false
-        default: ''
+        default: 'svck,aits'
       test_email:
         description: 'Optional single recipient email to preview one greeting'
         type: string
@@ -52,6 +52,6 @@ jobs:
           SMTP_PORT: ${{ secrets.SMTP_PORT || '587' }}
           STUDENT_PORTAL_URL: ${{ secrets.STUDENT_PORTAL_URL || 'https://wb-fe.onrender.com/' }}
           DRY_RUN: ${{ inputs.dry_run || 'false' }}
-          ORG_FILTER: ${{ inputs.org_id || '' }}
+          ORG_FILTER: ${{ github.event_name == 'schedule' && 'svck,aits' || inputs.org_id }}
           TEST_EMAIL: ${{ inputs.test_email || '' }}
         run: npm run mail:weekly
