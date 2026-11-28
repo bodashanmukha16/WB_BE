@@ -9,6 +9,23 @@ import {
 
 dotenv.config();
 
+// GitHub Actions exports unset secrets as empty strings (""), which blocks dotenv
+// from filling them in. Clear empty strings so .env can act as fallback while
+// keeping any non-empty GitHub Secrets intact.
+for (const key of [
+  "MONGO_URI",
+  "EMAIL",
+  "EMAIL_PASS",
+  "SMTP_HOST",
+  "SMTP_PORT",
+  "STUDENT_PORTAL_URL"
+]) {
+  if (process.env[key] !== undefined && process.env[key].trim() === "") {
+    delete process.env[key];
+  }
+}
+dotenv.config();
+
 const parseCliArgs = (argv) => {
   const args = {
     dryRun: process.env.DRY_RUN === "true",
