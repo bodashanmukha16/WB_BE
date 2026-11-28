@@ -9,7 +9,8 @@
     "init:enrollments": "node scripts/initEnrollmentsDB.js",
     "init:orgs": "node scripts/initOrgDatabases.js",
     "init:exams": "node scripts/initExamDatabases.js",
-    "onboard": "node scripts/onboardOrganization.js"
+    "onboard": "node scripts/onboardOrganization.js",
+    "mail:weekly": "node scripts/sendWeeklyStudentEmails.js"
   },
   "keywords": [],
   "author": "",

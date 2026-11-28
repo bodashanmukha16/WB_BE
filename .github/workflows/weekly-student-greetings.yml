@@ -1,0 +1,57 @@
+name: Weekly Student Greetings
+
+on:
+  schedule:
+    # Runs every Monday at 09:00 AM IST (03:30 UTC)
+    - cron: '30 3 * * 1'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Dry run mode (do not actually send emails)'
+        type: boolean
+        required: false
+        default: false
+      org_id:
+        description: 'Optional Institution Org ID or Code (blank = all active institutions)'
+        type: string
+        required: false
+        default: ''
+      test_email:
+        description: 'Optional single recipient email to preview one greeting'
+        type: string
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  send-weekly-greetings:
+    name: Send Weekly WorkBench Greetings to Active Students
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Dispatch Weekly Student Greetings
+        env:
+          MONGO_URI: ${{ secrets.MONGO_URI }}
+          EMAIL: ${{ secrets.EMAIL || secrets.SMTP_USER || 'workbench.portal@gmail.com' }}
+          EMAIL_PASS: ${{ secrets.EMAIL_PASS || secrets.SMTP_PASSWORD }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST || 'smtp.gmail.com' }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT || '587' }}
+          STUDENT_PORTAL_URL: ${{ secrets.STUDENT_PORTAL_URL || 'https://wb-fe.onrender.com/' }}
+          DRY_RUN: ${{ inputs.dry_run || 'false' }}
+          ORG_FILTER: ${{ inputs.org_id || '' }}
+          TEST_EMAIL: ${{ inputs.test_email || '' }}
+        run: npm run mail:weekly

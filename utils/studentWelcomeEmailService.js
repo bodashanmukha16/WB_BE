@@ -2,7 +2,7 @@ import nodemailer from "nodemailer";
 import getSuperAdminDb from "../super_admin_backend/utils/superAdminDb.js";
 
 // Create reusable SMTP transporter for email notifications
-export const createEmailTransporter = () => {
+export const createEmailTransporter = (transportOptions = {}) => {
   const smtpHost = process.env.SMTP_HOST || process.env.EMAIL_HOST || "smtp.gmail.com";
   const smtpPort = parseInt(process.env.SMTP_PORT || "587");
   const smtpUser = process.env.EMAIL || process.env.SMTP_USER || process.env.EMAIL_USER;
@@ -17,7 +17,8 @@ export const createEmailTransporter = () => {
     port: smtpPort,
     secure: smtpPort === 465,
     auth: smtpUser && smtpPass ? { user: smtpUser, pass: smtpPass } : undefined,
-    tls: { rejectUnauthorized: false }
+    tls: { rejectUnauthorized: false },
+    ...transportOptions
   });
 };
 
